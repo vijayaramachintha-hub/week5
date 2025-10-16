@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Single-File Form Validation</title>
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        form {
+            background: #fff;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            width: 350px;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        input:focus {
+            border-color: #007BFF;
+        }
+        .error {
+            color: red;
+            font-size: 0.9em;
+            margin-top: 4px;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+            margin-top: 15px;
+            text-align: center;
+        }
+        /* Dynamic Visual Cues manipulated by JavaScript */
+        .valid {
+            border-color: green !important;
+        }
+        .invalid {
+            border-color: red !important;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #007BFF;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <form id="myForm" novalidate>
+        <h2>Registration Form</h2>
+
+        <div class="form-group">
+            <label for="fullname">Full Name</label>
+            <input type="text" id="fullname" required>
+            <div class="error" id="fullnameError"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" required>
+            <div class="error" id="emailError"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" required>
+            <div class="error" id="passwordError"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" pattern="[0-9]{10}" required>
+            <div class="error" id="phoneError"></div>
+        </div>
+
+        <button type="submit">Submit</button>
+        <div class="success" id="successMessage"></div>
+    </form>
+
+    <script>
+        // 1. Select DOM Elements [cite: 192, 193, 194, 195]
+        const form = document.getElementById("myForm");
+        const fullname = document.getElementById("fullname");
+        const email = document.getElementById("email");
+        const password = document.getElementById("password");
+        const phone = document.getElementById("phone");
+        const fullnameError = document.getElementById("fullnameError");
+        const emailError = document.getElementById("emailError");
+        const passwordError = document.getElementById("passwordError");
+        const phoneError = document.getElementById("phoneError");
+        const successMessage = document.getElementById("successMessage");
+
+        // 2. Regular Expressions [cite: 197, 198]
+        // Note: The email regex from the source is incomplete; using a more reliable one.
+        const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+        // Password: 6+ chars, includes number & special char
+        const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{6,})/; 
+        // Phone: exactly 10 digits
+        const phoneRegex = /^[0-9]{10}$/; 
+
+        // Helper function for validation feedback (DOM Manipulation)
+        function setValidationFeedback(element, errorElement, isValid, errorMessage) {
+            errorElement.textContent = isValid ? "" : errorMessage;
+            if (isValid) {
+                element.classList.add("valid");
+                element.classList.remove("invalid");
+            } else {
+                element.classList.add("invalid");
+                element.classList.remove("valid");
+            }
+            return isValid;
+        }
+
+        // 3. Validation Functions [cite: 199-246, 270]
+        function validateFullname() {
+            const isValid = fullname.value.trim() !== "";
+            return setValidationFeedback(fullname, fullnameError, isValid, "Full Name is required");
+        }
+
+        function validateEmail() {
+            const isValid = emailRegex.test(email.value);
+            return setValidationFeedback(email, emailError, isValid, "Invalid email format");
+        }
+
+        function validatePassword() {
+            const isValid = passwordRegex.test(password.value);
+            return setValidationFeedback(password, passwordError, isValid, "Password must be 6+ chars, include number & special char");
+        }
+
+        function validatePhone() {
+            const isValid = phoneRegex.test(phone.value);
+            return setValidationFeedback(phone, phoneError, isValid, "Phone must be 10 digits");
+        }
+
+        // 4. Add Event Listeners for Real-Time Validation [cite: 247, 248, 249, 250, 251]
+        // Validation runs every time the user types (input event)
+        fullname.addEventListener("input", validateFullname);
+        email.addEventListener("input", validateEmail);
+        password.addEventListener("input", validatePassword);
+        phone.addEventListener("input", validatePhone);
+
+        // 5. Handle Form Submission [cite: 252, 253]
+        form.addEventListener("submit", function (e) {
+            e.preventDefault(); // Prevent default submission [cite: 254, 272]
+
+            // Check all validations on submit. Using & ensures all functions are called. [cite: 255]
+            let isValid = validateFullname() & validateEmail() & validatePassword() & validatePhone(); 
+
+            if (isValid) {
+                // Show success message and reset form state [cite: 257, 258]
+                successMessage.textContent = "Form submitted successfully!";
+                form.reset();
+                
+                // Clear green valid borders after reset [cite: 259, 260, 261, 262]
+                fullname.classList.remove("valid");
+                email.classList.remove("valid");
+                password.classList.remove("valid");
+                phone.classList.remove("valid");
+
+            } else {
+                // Clear success message if submission failed [cite: 264]
+                successMessage.textContent = "";
+            }
+        });
+    </script>
+</body>
+</html>
